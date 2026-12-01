@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediksi Biaya Asuransi</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf3ef; color: #1c3128; font: 16px system-ui, sans-serif; }
+    main { width: min(92%, 38rem); margin: clamp(2rem, 8vw, 6rem) auto; padding: clamp(1.25rem, 5vw, 3rem);
+           border: 1px solid #d9e4dc; border-radius: 1.25rem; background: white; }
+    h1 { margin: 0 0 1.5rem; line-height: 1.15; }
+    form { display: grid; gap: .6rem; }
+    input, select, button { font: inherit; padding: .65rem .75rem; border-radius: .45rem; }
+    input, select { border: 1px solid #80988a; width: 100%; color: inherit; background: white; }
+    label:not(:first-child) { margin-top: .4rem; }
+    button { margin-top: .75rem; border: 0; background: #165940; color: white; cursor: pointer; }
+    button:hover { background: #10452f; }
+    .result { margin-top: 1.25rem; padding: 1rem; border-radius: .5rem; background: #edf3ef; }
+    .result strong { display: block; margin-top: .25rem; font-size: 1.75rem; }
+    [role="alert"] { color: #9c2b21; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prediksi Biaya Asuransi</h1>
+    {% set values = form | default({}) %}
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <form action="{{ url_for('predict') }}" method="post">
+      <label for="age">Usia (tahun)</label>
+      <input id="age" name="age" type="number" min="1" max="120" step="1"
+             placeholder="20" value="{{ values.get('age', '') }}" required>
+
+      <label for="sex">Jenis kelamin</label>
+      <select id="sex" name="sex" required>
+        <option value="male"{% if values.get('sex') == 'male' %} selected{% endif %}>Laki-laki</option>
+        <option value="female"{% if values.get('sex') == 'female' %} selected{% endif %}>Perempuan</option>
+      </select>
+
+      <label for="smoker">Status perokok</label>
+      <select id="smoker" name="smoker" required>
+        <option value="no"{% if values.get('smoker') == 'no' %} selected{% endif %}>Tidak</option>
+        <option value="yes"{% if values.get('smoker') == 'yes' %} selected{% endif %}>Ya</option>
+      </select>
+
+      <button type="submit">Prediksi sekarang</button>
+    </form>
+    {% if estimate is defined %}
+    <section class="result" aria-label="Hasil prediksi">
+      Estimasi biaya asuransi
+      <strong>USD {{ estimate }}</strong>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
