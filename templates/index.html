@@ -3,57 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prediksi Biaya Asuransi</title>
+  <title>Prediksi Penumpang Pesawat Bulanan</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #edf3ef; color: #1c3128; font: 16px system-ui, sans-serif; }
-    main { width: min(92%, 38rem); margin: clamp(2rem, 8vw, 6rem) auto; padding: clamp(1.25rem, 5vw, 3rem);
-           border: 1px solid #d9e4dc; border-radius: 1.25rem; background: white; }
-    h1 { margin: 0 0 1.5rem; line-height: 1.15; }
-    form { display: grid; gap: .6rem; }
-    input, select, button { font: inherit; padding: .65rem .75rem; border-radius: .45rem; }
-    input, select { border: 1px solid #80988a; width: 100%; color: inherit; background: white; }
-    label:not(:first-child) { margin-top: .4rem; }
-    button { margin-top: .75rem; border: 0; background: #165940; color: white; cursor: pointer; }
-    button:hover { background: #10452f; }
-    .result { margin-top: 1.25rem; padding: 1rem; border-radius: .5rem; background: #edf3ef; }
-    .result strong { display: block; margin-top: .25rem; font-size: 1.75rem; }
-    [role="alert"] { color: #9c2b21; }
+    body { margin: 0; color: #173343; background: #eaf2f5; font: 1rem/1.5 system-ui, sans-serif; }
+    main { width: min(92%, 40rem); margin: clamp(2rem, 8vw, 6rem) auto; padding: clamp(1.25rem, 5vw, 3rem);
+           background: #fff; border-radius: 1.25rem; border: 1px solid #c9dde5; }
+    h1 { margin: 0; line-height: 1.13; }
+    form { display: grid; gap: .65rem; margin-top: 1.5rem; }
+    select, button { padding: .65rem .8rem; border-radius: .45rem; font: inherit; }
+    select { color: inherit; background: #fff; border: 1px solid #67888e; }
+    button { color: #fff; background: #125571; border: 0; cursor: pointer; }
+    button:hover { background: #0e4156; }
+    output { display: block; margin-top: 1.25rem; padding: 1rem; border-radius: .6rem; background: #eaf2f5; }
+    output strong { display: block; font-size: clamp(1.5rem, 5vw, 2.2rem); }
+    footer { margin-top: 1.25rem; color: #36515d; }
+    a { color: #125571; }
+    [role="alert"] { color: #a02727; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Prediksi Biaya Asuransi</h1>
-    {% set values = form | default({}) %}
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <h1>Prediksi Penumpang Pesawat Bulanan</h1>
+    <p>Penerbangan domestik terjadwal maskapai AS</p>
+
     <form action="{{ url_for('predict') }}" method="post">
-      <label for="age">Usia (tahun)</label>
-      <input id="age" name="age" type="number" min="1" max="120" step="1"
-             placeholder="20" value="{{ values.get('age', '') }}" required>
-
-      <label for="sex">Jenis kelamin</label>
-      <select id="sex" name="sex" required>
-        <option value="male"{% if values.get('sex') == 'male' %} selected{% endif %}>Laki-laki</option>
-        <option value="female"{% if values.get('sex') == 'female' %} selected{% endif %}>Perempuan</option>
+      <label for="month">Bulan yang ingin diprediksi</label>
+      <select id="month" name="month" required>
+        {% for month in months %}
+        <option value="{{ month.strftime('%Y-%m') }}"{% if month == selected %} selected{% endif %}>
+          {{ month_label(month) }}
+        </option>
+        {% endfor %}
       </select>
-
-      <label for="smoker">Status perokok</label>
-      <select id="smoker" name="smoker" required>
-        <option value="no"{% if values.get('smoker') == 'no' %} selected{% endif %}>Tidak</option>
-        <option value="yes"{% if values.get('smoker') == 'yes' %} selected{% endif %}>Ya</option>
-      </select>
-
-      <button type="submit">Prediksi sekarang</button>
+      <button type="submit">Prediksi jumlah penumpang</button>
     </form>
-    {% if estimate is defined %}
-    <section class="result" aria-label="Hasil prediksi">
-      Estimasi biaya asuransi
-      <strong>USD {{ estimate }}</strong>
-      {% if age_outside_training_range %}
-      <p>Usia ini berada di luar rentang data pelatihan (18–64 tahun). Hasil merupakan ekstrapolasi.</p>
-      {% endif %}
-    </section>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+
+    {% if prediction is not none %}
+    <output for="month">
+      Estimasi untuk {{ month_label(selected) }}
+      <strong>{{ prediction | passenger_count }} penumpang naik</strong>
+      Bulan yang sama tahun sebelumnya tercatat {{ baseline | passenger_count }} penumpang naik.
+    </output>
     {% endif %}
+
+    <footer>
+      Data aktual terakhir {{ month_label(last_observed) }}.
+      <a href="{{ model.source }}">Sumber data BTS melalui FRED</a>
+    </footer>
   </main>
 </body>
 </html>
