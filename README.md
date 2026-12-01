@@ -1,39 +1,40 @@
-# Prediksi Biaya Asuransi dengan Regresi Ridge
+# Prediksi Jumlah Penumpang Pesawat Bulanan
 
-Praktikum Kecerdasan Buatan Minggu 13. Aplikasi Flask menerima usia, jenis kelamin, dan status perokok. Hasil prediksi ditampilkan dalam USD.
+Aplikasi Flask memperkirakan jumlah penumpang yang naik penerbangan domestik terjadwal maskapai Amerika Serikat. Masukan aplikasi adalah bulan target. Model dilatih dari awal dengan regresi linier satu fitur, yaitu jumlah penumpang pada bulan yang sama tahun sebelumnya.
 
-## Pelatihan
+## Data dan pelatihan
 
-Model dilatih dari awal dengan target `charges` dari [Medical Insurance Costs](https://github.com/stedy/Machine-Learning-with-R-datasets/blob/ff933238d9c30da179b7e3ad4b6ca938d67efc53/insurance.csv). Skrip menghapus satu baris duplikat persis, lalu mengacak baris dengan seed 42 dan membaginya menjadi 1.069 baris latih serta 268 baris uji.
+`data/enplaned.csv` adalah snapshot seri [ENPLANED](https://fred.stlouisfed.org/series/ENPLANED), bersumber dari U.S. Bureau of Transportation Statistics melalui FRED. Nilai seri bulanan tersedia dalam ribuan dan dikonversi ke jumlah penumpang sebelum pelatihan. Angkanya menghitung kejadian naik pesawat pada segmen penerbangan. Satu orang dapat tercatat lebih dari sekali ketika naik penerbangan lanjutan.
 
-Regresi ridge adalah regresi linier dengan penalti L2. Model memakai usia terskala, kuadrat usia, indikator laki-laki, indikator perokok, dan interaksi usia × status perokok. Penalti ditetapkan ke 1 dan intersep tidak dipenalti. Aplikasi membaca koefisien dari `model.json` dan membatasi keluaran minimum ke USD 0. Untuk input di luar rentang usia latih 18–64 tahun, aplikasi menandai hasil sebagai ekstrapolasi. Aplikasi ini merupakan demo praktikum.
+Untuk eksperimen ini, observasi dimulai Januari 2022. Observasi terakhir dalam snapshot adalah Juli 2026. Regresi memperkirakan jumlah penumpang melalui persamaan `intersep + koefisien × jumlah penumpang bulan yang sama tahun lalu`. Karena fitur tersebut harus tersedia dalam data aktual, aplikasi menampilkan 12 pilihan bulan setelah observasi terakhir.
 
-| Metrik pada data uji | Nilai |
-|---|---:|
-| MAE | USD 4.027,39 |
-| RMSE | USD 6.210,53 |
-| R² | 0,762 |
-
-Jalankan dari root repo dengan Node.js 18 atau lebih baru untuk mengulang pelatihan dan menghasilkan `model.json`.
+Jalankan dari root repo dengan Python 3.12.
 
 ```cmd
-node scripts/train_model.mjs
+python -m scripts.train_model
 ```
 
-Skrip mengambil versi CSV yang sama dari tautan di atas. Untuk melatih dengan salinan CSV lokal, jalankan `node scripts/train_model.mjs insurance.csv`.
+Skrip menyisihkan 12 bulan terakhir secara kronologis untuk menghitung metrik, lalu melatih model deployment pada seluruh data yang tersedia. Untuk memperbarui snapshot, unduh [CSV terbaru ENPLANED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=ENPLANED) ke `data/enplaned.csv`, latih kembali, dan jalankan tes.
+
+| Evaluasi Agustus 2025–Juli 2026 | Hasil |
+|---|---:|
+| MAE regresi linier | 2.617.431 penumpang |
+| RMSE regresi linier | 3.123.046 penumpang |
+| MAE baseline bulan yang sama tahun lalu | 1.057.250 penumpang |
+
+Baseline lebih akurat pada periode uji ini. Aplikasi menampilkan regresi linier sebagai model praktikum dan angka tahun sebelumnya sebagai pembanding. Metrik dan koefisien yang dihitung oleh skrip tersimpan di `model.json`.
 
 ## Jalankan di Windows
 
 ```cmd
-conda create -n deploy-model-linreg python=3.12 -y
 conda activate deploy-model-linreg
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 python app.py
 ```
 
-Jika environment `deploy-model-linreg` sudah ada, mulai dari `conda activate`. Buka [http://127.0.0.1:5000](http://127.0.0.1:5000), masukkan **20 tahun**, **Laki-laki**, **Tidak merokok**. Aplikasi akan menampilkan **USD 4,050.06**. Untuk input yang sama dengan status perokok **Ya**, hasilnya **USD 26,294.27**.
+Jika environment belum ada, buat dengan `conda create -n deploy-model-linreg python=3.12 -y`. Buka [localhost:5000](http://127.0.0.1:5000), pilih bulan, dan jalankan prediksi.
 
-## Redeploy di Vercel
+## Deploy ke Vercel
 
-Jika proyek Vercel sudah terhubung ke repo ini, perubahan pada branch produksi akan memicu deployment sesuai pengaturan Git proyek. Untuk impor baru, pilih repo ini di [Vercel](https://vercel.com/new) dan gunakan root directory `./`. `app.py` adalah entry point Flask dan `.python-version` menetapkan Python 3.12. `model.json` sudah tersedia di repo sehingga build dapat langsung menjalankan prediksi.
+Commit `model.json` bersama snapshot data, skrip pelatihan, dan aplikasi. Vercel menjalankan Flask dari `app.py` dan membaca model yang sudah dilatih. Push branch fitur untuk uji Preview. Merge PR ke branch produksi setelah Preview lulus uji. [Panduan Vercel Git](https://vercel.com/docs/git).

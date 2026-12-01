@@ -1,51 +1,63 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 from flask import Flask, render_template, request
+
+from passenger_model import FORECAST_MONTHS, last_year_passengers, parse_month, predict_passengers, shift_month
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4096
 
-with Path(__file__).with_name("model.json").open(encoding="utf-8") as model_file:
-    model = json.load(model_file)
+MODEL = json.loads(Path(__file__).with_name("model.json").read_text(encoding="utf-8"))
+LAST_OBSERVED = parse_month(MODEL["last_observed_month"])
+FIRST_FORECAST = shift_month(LAST_OBSERVED, 1)
+LAST_FORECAST = shift_month(LAST_OBSERVED, FORECAST_MONTHS)
+MONTHS = (
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+)
 
 
-def estimate_cost(age, sex, smoker):
-    age_scaled = (age - 40) / 20
-    smoking = int(smoker == "yes")
-    features = (1, age_scaled, age_scaled ** 2, int(sex == "male"),
-                smoking, age_scaled * smoking)
-    return max(0, sum(weight * value for weight, value in
-                      zip(model["coefficients"], features, strict=True)))
+def month_label(month):
+    return f"{MONTHS[month.month - 1]} {month.year}"
+
+
+@app.template_filter("passenger_count")
+def passenger_count(value):
+    return f"{value:,}".replace(",", ".")
 
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return render_forecast()
 
 
 @app.post("/predict")
 def predict():
-    form = request.form
+    value = request.form.get("month", "")
     try:
-        age = int(form.get("age", ""))
+        month = parse_month(value)
     except ValueError:
-        age = 0
+        return render_forecast(error="Pilih bulan yang valid."), 400
 
-    sex = form.get("sex")
-    smoker = form.get("smoker")
-    if not 1 <= age <= 120 or sex not in ("female", "male") or smoker not in ("no", "yes"):
-        return render_template(
-            "index.html", form=form, error="Isi usia 1–120 tahun dan pilih setiap kategori."
-        ), 400
+    if not FIRST_FORECAST <= month <= LAST_FORECAST:
+        return render_forecast(error="Pilih bulan dalam rentang prakiraan yang tersedia."), 400
 
-    estimate = estimate_cost(age, sex, smoker)
-    min_age, max_age = model["age_range"]
+    prediction = predict_passengers(MODEL, month)
+    return render_forecast(selected=month, prediction=prediction)
+
+
+def render_forecast(selected=FIRST_FORECAST, prediction=None, error=None):
     return render_template(
         "index.html",
-        form=form,
-        estimate=f"{estimate:,.2f}",
-        age_outside_training_range=not min_age <= age <= max_age,
+        model=MODEL,
+        months=[shift_month(FIRST_FORECAST, index) for index in range(FORECAST_MONTHS)],
+        month_label=month_label,
+        last_observed=LAST_OBSERVED,
+        baseline=last_year_passengers(MODEL, selected),
+        selected=selected,
+        prediction=prediction,
+        error=error,
     )
 
 
