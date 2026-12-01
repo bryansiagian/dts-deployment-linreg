@@ -49,6 +49,9 @@
     <section class="result" aria-label="Hasil prediksi">
       Estimasi biaya asuransi
       <strong>USD {{ estimate }}</strong>
+      {% if age_outside_training_range %}
+      <p>Usia ini berada di luar rentang data pelatihan (18–64 tahun). Hasil merupakan ekstrapolasi.</p>
+      {% endif %}
     </section>
     {% endif %}
   </main>

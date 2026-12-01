@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "model": "ridge_regression",
+  "source": "https://raw.githubusercontent.com/stedy/Machine-Learning-with-R-datasets/ff933238d9c30da179b7e3ad4b6ca938d67efc53/insurance.csv",
+  "features": [
+    "intercept",
+    "age_scaled",
+    "age_squared",
+    "male",
+    "smoker",
+    "age_x_smoker"
+  ],
+  "coefficients": [
+    8016.942627714583,
+    5244.846282741134,
+    1135.2475071891574,
+    142.7135736314693,
+    23600.07657331272,
+    1355.8649034414918
+  ],
+  "age_range": [
+    18,
+    64
+  ],
+  "training": {
+    "seed": 42,
+    "alpha": 1,
+    "rows": 1069,
+    "test_rows": 268,
+    "duplicates_removed": 1
+  },
+  "holdout": {
+    "mae_usd": 4027.393731931213,
+    "rmse_usd": 6210.525789864455,
+    "r2": 0.7617623212111041
+  }
+}
